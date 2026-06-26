@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Friend Chat — Hacker Edition</title>
+  <meta name="description" content="Encrypted real-time chat. Create rooms, invite friends, talk securely.">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <canvas id="matrix-canvas"></canvas>
+  <div class="bg">
+    <div class="scanlines"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <!-- Auth screen -->
+  <div id="auth-screen" class="screen active">
+    <div class="auth-card">
+      <div class="logo">⌘</div>
+      <h1 data-text="Friend Chat">Friend Chat</h1>
+      <p class="subtitle">// authenticate to access the network</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-tab="login">Login</button>
+        <button type="button" class="auth-tab" data-tab="register">Register</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <label>
+          User ID
+          <input type="text" id="login-userid" placeholder="your_handle" maxlength="24" required autocomplete="username">
+        </label>
+        <label>
+          Password
+          <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
+        </label>
+        <p id="login-error" class="auth-error hidden"></p>
+        <button type="submit" class="btn-primary">Access Terminal ▸</button>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <label>
+          Choose User ID
+          <input type="text" id="register-userid" placeholder="h4ck3r_name" maxlength="24" required autocomplete="username">
+          <span class="hint">3-24 chars: letters, numbers, underscores</span>
+        </label>
+        <label>
+          Set Password
+          <input type="password" id="register-password" placeholder="••••••••" minlength="4" required autocomplete="new-password">
+          <span class="hint">Minimum 4 characters</span>
+        </label>
+        <p id="register-error" class="auth-error hidden"></p>
+        <p id="register-success" class="auth-success hidden"></p>
+        <button type="submit" class="btn-primary">Create Account ▸</button>
+      </form>
+
+      <button type="button" id="install-btn-auth" class="btn-install hidden">
+        ⬇ Install App
+      </button>
+    </div>
+  </div>
+
+  <!-- Join screen -->
+  <div id="join-screen" class="screen">
+    <div class="join-card">
+      <div class="logo">💀</div>
+      <h1 data-text="Enter Room">Enter Room</h1>
+      <div class="logged-in-as">
+        Logged in as <span id="logged-in-user">—</span>
+        <button type="button" id="logout-btn" class="btn-logout">logout</button>
+      </div>
+      <p class="subtitle">// create a channel or join with a shared code</p>
+
+      <form id="join-form">
+        <label>
+          Display name
+          <input type="text" id="username" placeholder="e.g. Aadarsh" maxlength="24" required autocomplete="name">
+        </label>
+        <label>
+          Room code
+          <div class="room-row">
+            <input type="text" id="room-code" placeholder="e.g. pizza-night" maxlength="32" required autocomplete="off">
+            <button type="button" id="create-room-btn" class="btn-secondary">Generate</button>
+          </div>
+          <span class="hint">New room? Click generate — or pick any name. Friends use the same code to join.</span>
+        </label>
+        <p id="join-error" class="join-error hidden"></p>
+        <button type="submit" class="btn-primary">Connect ▸</button>
+      </form>
+
+      <button type="button" id="install-btn-join" class="btn-install hidden">
+        ⬇ Install App
+      </button>
+    </div>
+  </div>
+
+  <!-- Chat screen -->
+  <div id="chat-screen" class="screen">
+    <header class="chat-header">
+      <div class="header-info">
+        <div class="room-title-wrap">
+          <h2 id="room-title">Room</h2>
+          <button type="button" id="rename-btn" class="btn-rename" title="Rename room">✎</button>
+          <input type="text" id="rename-input" class="rename-input hidden" maxlength="32" placeholder="New name…">
+        </div>
+        <span id="connection-status" class="status connecting">Connecting…</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="install-btn-chat" class="btn-install hidden">
+          ⬇ Install
+        </button>
+        <div class="online-wrap">
+          <span class="online-dot"></span>
+          <span id="online-count">0 online</span>
+        </div>
+        <button type="button" id="leave-btn" class="btn-leave" title="Leave room">Leave</button>
+      </div>
+    </header>
+
+    <div id="messages" class="messages" aria-live="polite"></div>
+    <div id="typing-indicator" class="typing hidden"></div>
+
+    <form id="message-form" class="message-form">
+      <input type="text" id="message-input" placeholder="> type a message…" maxlength="2000" autocomplete="off" disabled>
+      <button type="submit" class="btn-send" disabled aria-label="Send">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+        </svg>
+      </button>
+    </form>
+  </div>
+
+  <script src="/static/app.js"></script>
+  <script>
+    /* Matrix Rain Background */
+    (function() {
+      const canvas = document.getElementById('matrix-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w, h, columns, drops;
+      const chars = 'アカサタナハマヤラワ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ{}[]<>/\\|!@#$%^&*';
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        const fontSize = 14;
+        columns = Math.floor(w / fontSize);
+        drops = new Array(columns).fill(1);
+      }
+
+      function draw() {
+        ctx.fillStyle = 'rgba(10, 10, 10, 0.06)';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#00ff41';
+        ctx.font = '14px monospace';
+        for (let i = 0; i < drops.length; i++) {
+          const char = chars[Math.floor(Math.random() * chars.length)];
+          ctx.fillText(char, i * 14, drops[i] * 14);
+          if (drops[i] * 14 > h && Math.random() > 0.975) drops[i] = 0;
+          drops[i]++;
+        }
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+      setInterval(draw, 50);
+    })();
+  </script>
+</body>
+</html>
